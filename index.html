@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Survival 3D - Protótipo</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: sans-serif; }
+        canvas { display: block; }
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            pointer-events: none;
+        }
+
+        /* Configurações do Spinner */
+#loot-spinner {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    flex-direction: column;
+    align-items: center;
+    z-index: 1000;
+    pointer-events: none;
+}
+
+.spinner-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+#spinner-fill {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    /* O gradiente será controlado pelo JS para simular o preenchimento */
+    background: conic-gradient(#b8860b 0%, transparent 0%);
+}
+
+.spinner-center {
+    width: 60px;
+    height: 60px;
+    background: #111;
+    border-radius: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+    font-weight: bold;
+    font-family: 'Arial', sans-serif;
+}
+
+.spinner-label {
+    color: white;
+    margin-top: 10px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 4px black;
+}
+
+/* Painel de Loot (Inspirado na imagem_9a3d46.png) */
+#loot-panel {
+    position: fixed;
+    top: 100px;
+    left: 50px;
+    width: 380px;
+    background: rgba(26, 20, 15, 0.95); /* Marrom escuro orgânico */
+    border: 1px solid #333;
+    box-shadow: 10px 10px 20px rgba(0,0,0,0.5);
+    z-index: 999;
+}
+
+.loot-header {
+    background: #b8860b; /* Seu Dourado Premium */
+    padding: 10px 15px;
+    color: white;
+    font-weight: bold;
+    font-family: 'Impact', sans-serif;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.loot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    padding: 10px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.loot-slot {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid #444;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+}
+
+.loot-slot:hover {
+    background: rgba(184, 134, 11, 0.2);
+    border-color: #b8860b;
+}
+
+.loot-slot img {
+    width: 80%;
+    height: 80%;
+    margin: 10%;
+    object-fit: contain;
+}
+
+.loot-slot .amount {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    color: white;
+    font-size: 14px;
+    text-shadow: 1px 1px 2px black;
+}
+
+
+#item-tooltip {
+    position: fixed;
+    width: 200px;
+    background: rgba(10, 10, 10, 0.95);
+    border: 1px solid #b8860b;
+    color: white;
+    font-family: 'Oswald', sans-serif;
+    z-index: 3000;
+    pointer-events: none; /* Importante: o mouse atravessa o tooltip */
+    padding: 0;
+    box-shadow: 5px 5px 15px rgba(0,0,0,0.5);
+}
+
+.tooltip-header {
+    background: #b8860b;
+    color: black;
+    padding: 5px 10px;
+    font-weight: bold;
+    font-size: 14px;
+    text-transform: uppercase;
+}
+
+.tooltip-body {
+    padding: 10px;
+    font-size: 12px;
+}
+
+.tt-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    color: #b8860b;
+    font-weight: bold;
+}
+
+.tt-description {
+    color: #aaa;
+    font-style: italic;
+    line-height: 1.4;
+    border-top: 1px solid #333;
+    padding-top: 5px;
+    margin-top: 5px;
+}
+    </style>
+</head>
+<body>
+    <div id="hud">
+        Vida: 100% | Fome: 80% <br>
+        Use WASD para mover
+    </div>
+
+    <div id="loot-spinner" style="display: none;">
+    <div class="spinner-circle">
+        <div id="spinner-fill"></div>
+        <div class="spinner-center">E</div>
+    </div>
+    <div class="spinner-label">PROCURANDO...</div>
+</div>
+
+<div id="loot-panel" style="display: none;">
+    <div class="loot-header">
+        <span class="header-title">ITENS ENCONTRADOS</span>
+        <div class="header-icon"></div> </div>
+    <div id="container-slots" class="loot-grid">
+        </div>
+</div>
+
+
+<div id="item-tooltip" style="display: none;">
+    <div class="tooltip-header">
+        <span id="tt-name">NOME DO ITEM</span>
+    </div>
+    <div class="tooltip-body">
+        <div class="tt-row">
+            <span>PESO:</span>
+            <span id="tt-weight">0.0 KG</span>
+        </div>
+        <div id="tt-desc" class="tt-description">Descrição breve do item para sobrevivência.</div>
+    </div>
+</div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+    <script type="module" src="game.js"></script>
+</body>
+</html>
